@@ -26,4 +26,8 @@ if (process.env.NODE_ENV !== "production") {
 
 export const db = drizzle(pool, { schema });
 export { pool, schema };
+
 export type Db = typeof db;
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** Anything that can run a query: the pool or an open transaction. */
+export type Queryable = Db | Tx;
