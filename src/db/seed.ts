@@ -32,6 +32,9 @@ const PLANS: Array<[string, string, number]> = [
   ["Tools", "2026-01", 95_000],
   ["Tools", "2026-02", 95_000],
   ["Tools", "2026-03", 0],
+  ["Marketing", "2026-04", 520_000],
+  ["Payroll", "2026-04", 2_100_000],
+  ["Tools", "2026-04", 95_000],
 ];
 
 const ACTUALS: Array<[string, string, number, string | null]> = [
@@ -52,9 +55,15 @@ const ACTUALS: Array<[string, string, number, string | null]> = [
   ["Tools", "2026-02", 91_000, null],
   ["Tools", "2026-03", 15_000, "Unbudgeted add-on"],
   ["Travel", "2026-03", 47_500, "Client visit, never budgeted"],
+  ["Marketing", "2026-04", 514_000, "Closed period"],
+  ["Payroll", "2026-04", 2_102_000, null],
+  ["Tools", "2026-04", 96_500, null],
 ];
 
-const LOCKED_MONTHS = ["2025-11", "2025-12"];
+// 2026-04 is locked as well as the two 2025 months so that a closed period is
+// visible in the default range without touching the months the brief's sample
+// table covers — those stay editable.
+const LOCKED_MONTHS = ["2025-11", "2025-12", "2026-04"];
 
 async function seed() {
   // Re-runnable: the cascade clears everything owned by the demo account.

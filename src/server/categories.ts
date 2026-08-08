@@ -3,12 +3,10 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, type Queryable } from "@/db";
 import { categories } from "@/db/schema";
 import { notFound, validation } from "@/lib/api-error";
+import type { CategoryDto } from "@/lib/dto";
 import { isUniqueViolation } from "./pg";
 
-export interface CategoryDto {
-  id: string;
-  name: string;
-}
+export type { CategoryDto };
 
 export async function listCategories(
   userId: string,

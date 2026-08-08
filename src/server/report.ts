@@ -1,26 +1,15 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import type { Report } from "@/lib/dto";
 import { monthKeyToDate } from "@/lib/month";
 import {
   computeMonthlyNetVariance,
   computeRows,
   computeTotals,
-  type MonthlyNetVariance,
   type ReportCell,
-  type ReportRow,
-  type ReportTotals,
 } from "@/lib/variance";
 import { listLocks } from "./locks";
-
-export interface Report {
-  fromMonth: string;
-  toMonth: string;
-  rows: ReportRow[];
-  totals: ReportTotals;
-  monthly: MonthlyNetVariance[];
-  lockedMonths: string[];
-}
 
 interface RawCell {
   category_id: string;
