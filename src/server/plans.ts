@@ -3,18 +3,13 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, plans } from "@/db/schema";
 import { duplicatePlan, notFound } from "@/lib/api-error";
+import type { PlanDto } from "@/lib/dto";
 import { dateToMonthKey, monthKeyToDate } from "@/lib/month";
 import { requireCategory } from "./categories";
 import { assertUnlocked } from "./locks";
 import { isUniqueViolation } from "./pg";
 
-export interface PlanDto {
-  id: string;
-  categoryId: string;
-  categoryName: string;
-  month: string;
-  amountCents: number;
-}
+export type { PlanDto };
 
 export async function listPlans(
   userId: string,

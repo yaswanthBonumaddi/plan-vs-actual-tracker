@@ -8,6 +8,14 @@ export interface CategoryDto {
   name: string;
 }
 
+export interface PlanDto {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  month: string;
+  amountCents: number;
+}
+
 export interface Report {
   fromMonth: string;
   toMonth: string;

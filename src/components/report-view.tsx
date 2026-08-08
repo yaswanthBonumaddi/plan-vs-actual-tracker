@@ -6,6 +6,7 @@ import { api, del, post } from "@/lib/client";
 import type { CategoryDto, Report } from "@/lib/dto";
 import { formatCents } from "@/lib/money";
 import { monthsBetween } from "@/lib/month";
+import { CategoryManager } from "./category-manager";
 import { EntryDialog, type EntryKind } from "./entry-dialog";
 import { ImportDialog } from "./import-dialog";
 import { NetVarianceChart } from "./net-variance-chart";
@@ -138,6 +139,8 @@ export function ReportView() {
               lockedMonths={report.lockedMonths}
             />
           </Card>
+
+          <CategoryManager categories={categories} onCreated={reload} />
 
           <Card className="p-4">
             <h2 className="text-sm font-semibold">Period locks</h2>

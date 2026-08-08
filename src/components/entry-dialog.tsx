@@ -2,26 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-import { post } from "@/lib/client";
-import type { CategoryDto } from "@/lib/dto";
+import { api, patch, post } from "@/lib/client";
+import type { CategoryDto, PlanDto } from "@/lib/dto";
+import { centsToAmountString, formatCents } from "@/lib/money";
+import { isMonthKey } from "@/lib/month";
 import { Banner, Button, Field, Input, Select } from "./ui";
 
 export type EntryKind = "plan" | "actual";
-
-const COPY = {
-  plan: {
-    title: "Set a monthly target",
-    submit: "Save target",
-    endpoint: "/api/plans",
-    hint: "One target per category per month. Editing an existing one replaces the amount.",
-  },
-  actual: {
-    title: "Log actual spend",
-    submit: "Log spend",
-    endpoint: "/api/actuals",
-    hint: "Entries add up — log spend as often as you like.",
-  },
-} as const;
 
 export function EntryDialog({
   kind,
@@ -36,11 +23,10 @@ export function EntryDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const copy = COPY[kind];
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [month, setMonth] = useState(defaultMonth);
-  const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [monthPlans, setMonthPlans] = useState<PlanDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,24 +36,59 @@ export function EntryDialog({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function submit(event: React.FormEvent) {
+  // A cell holds at most one target, so setting one where a target already
+  // exists is an edit. Without this the only route to an existing target is a
+  // DUPLICATE_PLAN error telling you to edit it, with no way to do so.
+  useEffect(() => {
+    if (kind !== "plan" || !isMonthKey(month)) return;
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { plans } = await api<{ plans: PlanDto[] }>(`/api/plans?from=${month}&to=${month}`);
+        if (!cancelled) setMonthPlans(plans);
+      } catch {
+        if (!cancelled) setMonthPlans([]);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, month]);
+
+  const existing =
+    kind === "plan" ? (monthPlans.find((plan) => plan.categoryId === categoryId) ?? null) : null;
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Read the amount off the form so the field can reset itself via `key` when
+    // the selected cell changes, instead of being synced by an effect.
+    const amount = String(new FormData(event.currentTarget).get("amount") ?? "");
+
     setBusy(true);
     setError(null);
 
     try {
-      await post(copy.endpoint, {
-        categoryId,
-        month,
-        amount,
-        ...(kind === "actual" && note ? { note } : {}),
-      });
+      if (existing) {
+        await patch(`/api/plans/${existing.id}`, { amount });
+      } else if (kind === "plan") {
+        await post("/api/plans", { categoryId, month, amount });
+      } else {
+        await post("/api/actuals", { categoryId, month, amount, ...(note ? { note } : {}) });
+      }
       onSaved();
     } catch (caught) {
       setError((caught as Error).message);
       setBusy(false);
     }
   }
+
+  const title =
+    kind === "actual" ? "Log actual spend" : existing ? "Edit target" : "Set a monthly target";
+  const submitLabel =
+    kind === "actual" ? "Log spend" : existing ? "Update target" : "Save target";
 
   return (
     <div
@@ -77,11 +98,15 @@ export function EntryDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={copy.title}
+        aria-label={title}
         className="w-full max-w-md rounded-lg border border-line bg-surface p-5 shadow-lg"
       >
-        <h2 className="text-base font-semibold">{copy.title}</h2>
-        <p className="mt-0.5 text-xs text-muted">{copy.hint}</p>
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="mt-0.5 text-xs text-muted">
+          {kind === "actual"
+            ? "Entries add up — log spend as often as you like."
+            : "One target per category per month."}
+        </p>
 
         <form onSubmit={submit} className="mt-4 space-y-3">
           <Field label="Category">
@@ -98,12 +123,20 @@ export function EntryDialog({
             <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} required />
           </Field>
 
-          <Field label="Amount" hint="Up to 2 decimal places, e.g. 4800.50">
+          <Field
+            label="Amount"
+            hint={
+              existing
+                ? `Replacing the current target of ${formatCents(existing.amountCents)}.`
+                : "Up to 2 decimal places, e.g. 4800.50"
+            }
+          >
             <Input
+              key={existing?.id ?? `new:${categoryId}:${month}`}
+              name="amount"
               inputMode="decimal"
               placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              defaultValue={existing ? centsToAmountString(existing.amountCents) : ""}
               required
             />
           </Field>
@@ -121,7 +154,7 @@ export function EntryDialog({
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={busy || !categoryId}>
-              {busy ? "Saving…" : copy.submit}
+              {busy ? "Saving…" : submitLabel}
             </Button>
           </div>
         </form>
