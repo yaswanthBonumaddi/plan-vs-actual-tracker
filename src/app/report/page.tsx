@@ -2,14 +2,10 @@ import { redirect } from "next/navigation";
 
 import { ReportView } from "@/components/report-view";
 import { SignOutButton } from "@/components/sign-out-button";
-import { getUserId } from "@/lib/auth";
-import { getUser } from "@/server/users";
+import { getCurrentUser } from "@/server/users";
 
 export default async function ReportPage() {
-  const userId = await getUserId();
-  if (!userId) redirect("/login");
-
-  const user = await getUser(userId);
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   return (

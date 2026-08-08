@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { getUserId } from "@/lib/auth";
+import { getCurrentUser } from "@/server/users";
 
 export default async function Home() {
-  redirect((await getUserId()) ? "/report" : "/login");
+  redirect((await getCurrentUser()) ? "/report" : "/login");
 }

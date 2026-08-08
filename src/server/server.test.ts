@@ -7,6 +7,7 @@ import { formatVariancePct } from "@/lib/variance";
 import { createCategory, type CategoryDto } from "./categories";
 import { createActual, deleteActual, listActuals, updateActual } from "./actuals";
 import { createPlan, deletePlan, listPlans, updatePlanAmount } from "./plans";
+import { getUser } from "./users";
 import { importActuals } from "./import";
 import { lockMonth, unlockMonth } from "./locks";
 import { getReport } from "./report";
@@ -205,6 +206,19 @@ suite("server layer", () => {
           amountCents: 1,
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("session", () => {
+    it("treats a token for a deleted user as signed out", async () => {
+      // A signed token outlives the row it points at — db:seed recreates the
+      // demo account with a new id. Pages must agree that this is signed out,
+      // or /login and /report bounce the browser between each other forever.
+      expect(await getUser("00000000-0000-0000-0000-0000000000ff")).toBeNull();
+    });
+
+    it("resolves a live user", async () => {
+      expect(await getUser(userId)).toMatchObject({ id: userId });
     });
   });
 

@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 
 import { AuthForm } from "@/components/auth-form";
-import { getUserId } from "@/lib/auth";
+import { getCurrentUser } from "@/server/users";
 
 export default async function LoginPage() {
-  if (await getUserId()) redirect("/report");
+  if (await getCurrentUser()) redirect("/report");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">

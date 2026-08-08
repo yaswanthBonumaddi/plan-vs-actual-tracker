@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, users } from "@/db/schema";
 import { AppError, validation } from "@/lib/api-error";
-import { hashPassword, verifyPassword } from "@/lib/auth";
+import { getUserId, hashPassword, verifyPassword } from "@/lib/auth";
 import { isUniqueViolation } from "./pg";
 
 export interface UserDto {
@@ -66,4 +66,17 @@ export async function getUser(userId: string): Promise<UserDto | null> {
     .where(eq(users.id, userId));
 
   return user ?? null;
+}
+
+/**
+ * The single definition of "signed in", for every page that gates on it.
+ *
+ * A validly signed token is not enough: it outlives the row it points at, and
+ * `db:seed` recreates the demo account with a new id. Pages that disagreed
+ * about this — one checking the token, the other the row — bounced the browser
+ * between them forever.
+ */
+export async function getCurrentUser(): Promise<UserDto | null> {
+  const userId = await getUserId();
+  return userId ? getUser(userId) : null;
 }
