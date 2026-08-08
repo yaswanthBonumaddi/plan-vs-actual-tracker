@@ -7,6 +7,7 @@ import { formatVariancePct } from "@/lib/variance";
 import { createCategory, type CategoryDto } from "./categories";
 import { createActual, deleteActual, listActuals, updateActual } from "./actuals";
 import { createPlan, deletePlan, listPlans, updatePlanAmount } from "./plans";
+import { importActuals } from "./import";
 import { lockMonth, unlockMonth } from "./locks";
 import { getReport } from "./report";
 
@@ -204,6 +205,64 @@ suite("server layer", () => {
           amountCents: 1,
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("CSV import", () => {
+    const spentIn = async (month: string) =>
+      (await getReport(userId, month, month)).totals.actualCents;
+
+    it("imports every row and sums into the report", async () => {
+      const result = await importActuals(
+        userId,
+        ["month,category,amount", "2026-09,Marketing,100.50", "2026-09,Payroll,200"].join("\n"),
+      );
+
+      expect(result).toMatchObject({ imported: 2, months: ["2026-09"] });
+      expect(await spentIn("2026-09")).toBe(30_050);
+    });
+
+    it("writes nothing when any row is invalid", async () => {
+      await expect(
+        importActuals(
+          userId,
+          ["month,category,amount", "2026-10,Marketing,100", "2026-10,Nonexistent,100"].join("\n"),
+        ),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+
+      // The valid first row must not have landed.
+      expect(await spentIn("2026-10")).toBe(0);
+    });
+
+    it("writes nothing when any month in the file is locked", async () => {
+      // The file mixes an open month with a locked one. Importing only the open
+      // rows would be a partial write the user never asked for.
+      await lockMonth(userId, "2026-11");
+
+      try {
+        await expect(
+          importActuals(
+            userId,
+            ["month,category,amount", "2026-12,Marketing,100", "2026-11,Marketing,100"].join("\n"),
+          ),
+        ).rejects.toMatchObject({ code: "PERIOD_LOCKED" });
+
+        expect(await spentIn("2026-12")).toBe(0);
+        expect(await spentIn("2026-11")).toBe(0);
+      } finally {
+        await unlockMonth(userId, "2026-11");
+      }
+    });
+
+    it("reports the offending line numbers", async () => {
+      await expect(
+        importActuals(
+          userId,
+          ["month,category,amount", "2026-09,Marketing,1", "bad,Marketing,1"].join("\n"),
+        ),
+      ).rejects.toMatchObject({
+        details: { rows: [{ line: 3 }] },
+      });
     });
   });
 });

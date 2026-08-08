@@ -7,6 +7,7 @@ import type { CategoryDto, Report } from "@/lib/dto";
 import { formatCents } from "@/lib/money";
 import { monthsBetween } from "@/lib/month";
 import { EntryDialog, type EntryKind } from "./entry-dialog";
+import { ImportDialog } from "./import-dialog";
 import { NetVarianceChart } from "./net-variance-chart";
 import { Banner, Button, Card, Field, Input, Spinner } from "./ui";
 import { VarianceTable } from "./variance-table";
@@ -25,6 +26,8 @@ export function ReportView() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<EntryKind | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const reload = useCallback(() => setRefreshKey((key) => key + 1), []);
@@ -90,6 +93,9 @@ export function ReportView() {
         </div>
 
         <div className="flex gap-2">
+          <Button onClick={() => setImporting(true)} disabled={categories.length === 0}>
+            Import CSV
+          </Button>
           <Button onClick={() => setDialog("plan")} disabled={categories.length === 0}>
             Set target
           </Button>
@@ -104,6 +110,7 @@ export function ReportView() {
       </Card>
 
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {notice ? <Banner tone="info">{notice}</Banner> : null}
 
       {loading ? (
         <Spinner label="Loading report" />
@@ -168,6 +175,17 @@ export function ReportView() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
+            reload();
+          }}
+        />
+      ) : null}
+
+      {importing ? (
+        <ImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(imported) => {
+            setImporting(false);
+            setNotice(`Imported ${imported} ${imported === 1 ? "entry" : "entries"}.`);
             reload();
           }}
         />
